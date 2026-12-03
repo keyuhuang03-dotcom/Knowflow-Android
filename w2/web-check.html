@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KnowFlow W2 联调</title>
+<style>
+:root { font: 16px/1.55 system-ui,sans-serif; color: #17283b; }
+body { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
+fieldset { padding: 0; border: 0 }
+label { display:block; margin:.5rem 0 }
+button,input { font: inherit; margin: .2rem; }
+pre { padding: 1rem; background: #eff3f5; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>W2 联调</h1>
+<p>使用同一测试账号查看 Android 提交的任务，核对任务 ID 与执行模式。</p>
+<form id="loginForm"><fieldset>
+<label>测试用户名 <input name="username" required autocomplete="off"></label>
+<label>测试密码 <input name="password" type="password" required autocomplete="off"></label>
+<button>登录</button>
+</fieldset></form>
+<p id="session" role="status">正在读取会话</p>
+<section id="actions" hidden>
+<button id="refresh">刷新任务列表</button><button id="logout">退出</button>
+<ul id="jobs"></ul>
+</section>
+<pre id="output" hidden aria-live="polite"></pre>
+<script type="module">
+const $ = id => document.getElementById(id)
+let user = null
+function setUser(account) {
+  user = account
+  $('loginForm').hidden = !!user
+  $('actions').hidden = !user
+  $('session').textContent = user ? '当前账号 ' + user.id : '未登录'
+  $('jobs').replaceChildren()
+  $('output').hidden = true
+  $('output').textContent = ''
+}
+async function request(path, options = {}) {
+  const headers = {}
+  if (user && path !== '/auth/session') headers['X-Expected-User-Id'] = user.id
+  if (options.method === 'DELETE') headers['X-Expected-User-Id'] = user.id
+  if (options.body) headers['Content-Type'] = 'application/json'
+  const response = await fetch('/api/v1' + path, {
+    credentials: 'same-origin', cache: 'no-store', redirect: 'error', ...options, headers
+  })
+  if (response.status === 204) return
+  const payload = await response.json()
+  if (!response.ok) {
+    if (response.status === 401) setUser(null)
+    throw new Error(response.status + ' ' + (payload.error?.code || '') + ' ' + (payload.error?.requestId || ''))
+  }
+  return payload.data
+}
+async function run(action) {
+  document.querySelectorAll('button').forEach(button => button.disabled = true)
+  try { await action() } catch (err) { show(err.message) }
+  finally { document.querySelectorAll('button').forEach(button => button.disabled = false) }
+}
+function show(text) {
+  $('output').textContent = text
+  $('output').hidden = false
+}
+async function list() {
+  $('jobs').replaceChildren()
+  $('output').hidden = true
+  const {items} = await request('/intake-jobs')
+  if (!items.length) show('当前账号暂无采集任务')
+  for (const item of items) {
+    const entry = document.createElement('li')
+    const button = document.createElement('button')
+    button.textContent = item.jobId + ' · ' + item.status + ' · ' + item.executionMode
+    button.onclick = () => run(async () => {
+      const detail = await request('/intake-jobs/' + encodeURIComponent(item.jobId))
+      show(JSON.stringify(detail, null, 2))
+    })
+    entry.append(button)
+    $('jobs').append(entry)
+  }
+}
+$('loginForm').onsubmit = event => {
+  event.preventDefault()
+  run(async () => {
+    const credentials = Object.fromEntries(new FormData($('loginForm')))
+    $('loginForm').elements.password.value = ''
+    const data = await request('/auth/session', {method:'POST', body:JSON.stringify(credentials)})
+    setUser(data.user)
+    await list()
+  })
+}
+$('refresh').onclick = () => run(list)
+$('logout').onclick = () => run(async () => {
+  await request('/auth/session', {method:'DELETE'})
+  setUser(null)
+})
+run(async () => {
+  try { setUser((await request('/auth/session')).user) }
+  catch (err) {
+    setUser(null)
+    if (!err.message.startsWith('401 ')) throw err
+  }
+  if (user) await list()
+})
+</script>
+</html>

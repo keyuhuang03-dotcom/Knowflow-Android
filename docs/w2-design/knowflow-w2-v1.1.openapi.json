@@ -1,0 +1,4154 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "知序 KnowFlow W2 首批共享 API",
+    "version": "1.1.0",
+    "description": "2026-12-03 · 联合签核候选版，尚未冻结。仅 V1.1 W2 七表。stateVersion 为待联合批准的单字段增量。示例使用合成标识与测试占位。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "相对于获准测试服务"
+    }
+  ],
+  "paths": {
+    "/auth/session": {
+      "post": {
+        "operationId": "loginWeb",
+        "summary": "Web 登录",
+        "description": "Cookie 登录仅允许受信 Web Origin。返回账号和到期时间",
+        "security": [],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "与部署配置的 Web Origin 完全一致"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "username": "w2-a",
+                "password": "<测试凭证占位符>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Web 会话",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                },
+                "example": {
+                  "data": {
+                    "user": {
+                      "id": "user-a",
+                      "name": "测试账号 A"
+                    },
+                    "expiresAt": "2026-12-03T12:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413_REQUEST_TOO_LARGE"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415_UNSUPPORTED_MEDIA_TYPE"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400_INVALID_REQUEST"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_INVALID_CREDENTIALS"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403_ORIGIN_NOT_ALLOWED"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error408_BODY_READ_TIMEOUT"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getSession",
+        "summary": "查询当前会话",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "当前会话",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                },
+                "example": {
+                  "data": {
+                    "user": {
+                      "id": "user-a",
+                      "name": "测试账号 A"
+                    },
+                    "expiresAt": "2026-12-03T12:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "logout",
+        "summary": "退出当前会话",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Cookie 写请求必须提供正确 Origin；Bearer 请求无 Cookie 时不以它识别身份"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "会话已撤销；Web 另清 Cookie",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "required": false
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403_ORIGIN_NOT_ALLOWED"
+          }
+        }
+      }
+    },
+    "/auth/token": {
+      "post": {
+        "operationId": "loginAndroid",
+        "summary": "Android Token 登录",
+        "description": "仅 W2 受控原生 HTTPS 通道，无会话 Cookie，不提供跨来源浏览器 CORS",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "username": "w2-a",
+                "password": "<测试凭证占位符>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Android 会话",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenSessionResponse"
+                },
+                "example": {
+                  "data": {
+                    "user": {
+                      "id": "user-a",
+                      "name": "测试账号 A"
+                    },
+                    "expiresAt": "2026-12-03T12:00:00.000Z",
+                    "accessToken": "placeholder-token",
+                    "tokenType": "Bearer"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413_REQUEST_TOO_LARGE"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415_UNSUPPORTED_MEDIA_TYPE"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400_INVALID_REQUEST"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_INVALID_CREDENTIALS"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403_ORIGIN_NOT_ALLOWED"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error408_BODY_READ_TIMEOUT"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "/attachments": {
+      "post": {
+        "operationId": "uploadAttachment",
+        "summary": "逐张上传附件",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Cookie 写请求必须提供正确 Origin；Bearer 请求无 Cookie 时不以它识别身份"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OperationId"
+            },
+            "description": "账号内跨动作唯一；传输重试保留原键",
+            "example": "6f79bc32-33b1-413d-9a6c-e92470995001"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "一张静态 JPG、PNG 或 WebP，试测上限 10 MiB"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "新附件已就绪",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentResponse"
+                },
+                "example": {
+                  "data": {
+                    "attachmentId": "att-a1",
+                    "state": "READY",
+                    "mediaType": "image/jpeg",
+                    "byteSize": 400000,
+                    "contentPath": "/api/v1/attachments/att-a1/content"
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "同键重放，原附件仍有效",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentResponse"
+                },
+                "example": {
+                  "data": {
+                    "attachmentId": "att-a1",
+                    "state": "READY",
+                    "mediaType": "image/jpeg",
+                    "byteSize": 400000,
+                    "contentPath": "/api/v1/attachments/att-a1/content"
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "已核对同一上传负载且租约仍活跃，等待回读",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StagingOperationResponse"
+                },
+                "example": {
+                  "data": {
+                    "operationId": "6f79bc32-33b1-413d-9a6c-e92470995001",
+                    "kind": "UPLOAD_ATTACHMENT",
+                    "state": "STAGING",
+                    "nextAction": "WAIT",
+                    "result": null
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE_UPLOAD_CAPACITY_REACHED_ATTACHMENT_UNAVAILABLE"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400_INVALID_REQUEST_INVALID_IDEMPOTENCY_KEY"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403_ORIGIN_NOT_ALLOWED"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error408_BODY_READ_TIMEOUT"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409_IDEMPOTENCY_CONFLICT"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410_RESOURCE_REMOVED"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413_REQUEST_TOO_LARGE_FILE_TOO_LARGE"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415_UNSUPPORTED_MEDIA_TYPE"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422_INVALID_IMAGE"
+          }
+        }
+      }
+    },
+    "/attachments/{attachmentId}/content": {
+      "get": {
+        "operationId": "readAttachment",
+        "summary": "受权读取附件",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "",
+            "example": "att-a1"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "附件原始字节",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "required": true
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "const": "nosniff"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE_ATTACHMENT_UNAVAILABLE"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404_RESOURCE_NOT_FOUND"
+          }
+        }
+      }
+    },
+    "/intake-batches": {
+      "post": {
+        "operationId": "createIntake",
+        "summary": "创建采集批次与持久任务",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Cookie 写请求必须提供正确 Origin；Bearer 请求无 Cookie 时不以它识别身份"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OperationId"
+            },
+            "description": "账号内跨动作唯一；传输重试保留原键",
+            "example": "6f79bc32-33b1-413d-9a6c-e92470995003"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIntakeRequest"
+              },
+              "example": {
+                "attachmentIds": [
+                  "att-a1",
+                  "att-a2"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已受理新批次与任务",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedIntakeResponse"
+                },
+                "example": {
+                  "data": {
+                    "jobId": "job-a1",
+                    "batchId": "batch-a1",
+                    "executionMode": "FILE_CHECK",
+                    "inputVersion": 1,
+                    "stateVersion": 1,
+                    "status": "QUEUED",
+                    "createdAt": "2026-12-03T04:05:01.000Z",
+                    "updatedAt": "2026-12-03T04:05:01.000Z",
+                    "completedAt": null,
+                    "attachmentIds": [
+                      "att-a1",
+                      "att-a2"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "原批次与任务当前状态",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateIntakeResponse"
+                },
+                "example": {
+                  "data": {
+                    "jobId": "job-a1",
+                    "batchId": "batch-a1",
+                    "executionMode": "FILE_CHECK",
+                    "inputVersion": 1,
+                    "stateVersion": 1,
+                    "status": "QUEUED",
+                    "createdAt": "2026-12-03T04:05:01.000Z",
+                    "updatedAt": "2026-12-03T04:05:01.000Z",
+                    "completedAt": null,
+                    "attachmentIds": [
+                      "att-a1",
+                      "att-a2"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404_RESOURCE_NOT_FOUND"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403_ORIGIN_NOT_ALLOWED"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error408_BODY_READ_TIMEOUT"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413_REQUEST_TOO_LARGE_BATCH_LIMIT_EXCEEDED"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415_UNSUPPORTED_MEDIA_TYPE"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400_INVALID_REQUEST_INVALID_IDEMPOTENCY_KEY"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409_IDEMPOTENCY_CONFLICT_ATTACHMENT_NOT_READY"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410_RESOURCE_REMOVED"
+          }
+        }
+      }
+    },
+    "/intake-jobs": {
+      "get": {
+        "operationId": "listIntakeJobs",
+        "summary": "发现当前账号近期任务",
+        "description": "批次创建时间与批次 ID 降序；使用上次 nextCursor，分页无结果时返回空列表。摘要不含附件或结果",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": ""
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/JobCursor"
+            },
+            "description": ""
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页任务摘要",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeJobListResponse"
+                },
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "jobId": "job-a1",
+                        "batchId": "batch-a1",
+                        "executionMode": "FILE_CHECK",
+                        "inputVersion": 1,
+                        "stateVersion": 5,
+                        "status": "READY",
+                        "createdAt": "2026-12-03T04:05:01.000Z",
+                        "updatedAt": "2026-12-03T04:05:06.120Z",
+                        "completedAt": "2026-12-03T04:05:06.120Z"
+                      }
+                    ],
+                    "nextCursor": null
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400_INVALID_REQUEST_INVALID_CURSOR"
+          }
+        }
+      }
+    },
+    "/intake-jobs/{jobId}": {
+      "get": {
+        "operationId": "getIntakeJob",
+        "summary": "查询任务详情",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "",
+            "example": "job-a1"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前任务状态或已持久结果",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeJobResponse"
+                },
+                "example": {
+                  "data": {
+                    "jobId": "job-a1",
+                    "batchId": "batch-a1",
+                    "executionMode": "FILE_CHECK",
+                    "inputVersion": 1,
+                    "stateVersion": 5,
+                    "status": "READY",
+                    "createdAt": "2026-12-03T04:05:01.000Z",
+                    "updatedAt": "2026-12-03T04:05:06.120Z",
+                    "completedAt": "2026-12-03T04:05:06.120Z",
+                    "attachmentIds": [
+                      "att-a1",
+                      "att-a2"
+                    ],
+                    "attempts": 2,
+                    "maxAttempts": 3,
+                    "pollAfterMs": null,
+                    "canRetry": false,
+                    "result": {
+                      "schemaVersion": 1,
+                      "mode": "FILE_CHECK",
+                      "inputVersion": 1,
+                      "verifiedPages": 2,
+                      "byteSize": 806312
+                    },
+                    "error": null
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404_RESOURCE_NOT_FOUND"
+          }
+        }
+      }
+    },
+    "/intake-jobs/{jobId}/retry": {
+      "post": {
+        "operationId": "retryIntakeJob",
+        "summary": "显式重试失败任务",
+        "description": "先核对活跃会话与同键回执。新请求在同一事务校验未放弃批次、可重试 FAILED、inputVersion、stateVersion 和有序 ORIGINAL 引用。每页必须归同一 owner 且 READY",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Cookie 写请求必须提供正确 Origin；Bearer 请求无 Cookie 时不以它识别身份"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OperationId"
+            },
+            "description": "账号内跨动作唯一；传输重试保留原键",
+            "example": "6f79bc32-33b1-413d-9a6c-e92470995004"
+          },
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "",
+            "example": "job-a2"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryIntakeRequest"
+              },
+              "example": {
+                "inputVersion": 1,
+                "expectedStateVersion": 7
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "同代任务重新排队",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedIntakeJobResponse"
+                },
+                "example": {
+                  "data": {
+                    "jobId": "job-a2",
+                    "batchId": "batch-a2",
+                    "executionMode": "FILE_CHECK",
+                    "inputVersion": 1,
+                    "stateVersion": 8,
+                    "status": "QUEUED",
+                    "createdAt": "2026-12-03T04:05:01.000Z",
+                    "updatedAt": "2026-12-03T04:05:10.123Z",
+                    "completedAt": null,
+                    "attachmentIds": [
+                      "att-a1",
+                      "att-a2"
+                    ],
+                    "attempts": 0,
+                    "maxAttempts": 3,
+                    "pollAfterMs": 2000,
+                    "canRetry": false,
+                    "result": null,
+                    "error": null
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "重放已接受的重试，回读当前状态",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Location": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePath"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeJobResponse"
+                },
+                "example": {
+                  "data": {
+                    "jobId": "job-a2",
+                    "batchId": "batch-a2",
+                    "executionMode": "FILE_CHECK",
+                    "inputVersion": 1,
+                    "stateVersion": 10,
+                    "status": "READY",
+                    "createdAt": "2026-12-03T04:05:01.000Z",
+                    "updatedAt": "2026-12-03T04:05:12.123Z",
+                    "completedAt": "2026-12-03T04:05:12.123Z",
+                    "attachmentIds": [
+                      "att-a1",
+                      "att-a2"
+                    ],
+                    "attempts": 1,
+                    "maxAttempts": 3,
+                    "pollAfterMs": null,
+                    "canRetry": false,
+                    "result": {
+                      "schemaVersion": 1,
+                      "mode": "FILE_CHECK",
+                      "inputVersion": 1,
+                      "verifiedPages": 2,
+                      "byteSize": 806312
+                    },
+                    "error": null
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404_RESOURCE_NOT_FOUND"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403_ORIGIN_NOT_ALLOWED"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error408_BODY_READ_TIMEOUT"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413_REQUEST_TOO_LARGE"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415_UNSUPPORTED_MEDIA_TYPE"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400_INVALID_REQUEST_INVALID_IDEMPOTENCY_KEY"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409_IDEMPOTENCY_CONFLICT_JOB_STATE_CHANGED_JOB_NOT_RETRYABLE_ATTACHMENT_NOT_READY"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410_RESOURCE_REMOVED"
+          }
+        }
+      }
+    },
+    "/operations/{operationId}": {
+      "get": {
+        "operationId": "getOperation",
+        "summary": "按稳定操作 ID 回读",
+        "description": "",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "androidBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OperationId"
+            },
+            "description": "",
+            "example": "6f79bc32-33b1-413d-9a6c-e92470995003"
+          },
+          {
+            "name": "X-Expected-User-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "description": "请求绑定的预期 User.id，仅作一致性前置条件。缺少、格式无效或与实际会话主体不符返回 SESSION_INVALID",
+            "example": "user-a"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按主体只读回执或预留。WAIT 等待至少 Retry-After 秒；RESEND_SAME_FILE 仅允许用原 ID 与冻结字节按协议补传",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                },
+                "required": true
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "required": false,
+                "description": "nextAction 为 WAIT 时必带，单位为秒；RESEND_SAME_FILE、COMMITTED、REMOVED 不发送此头"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResponse"
+                },
+                "examples": {
+                  "wait": {
+                    "value": {
+                      "data": {
+                        "operationId": "6f79bc32-33b1-413d-9a6c-e92470995001",
+                        "kind": "UPLOAD_ATTACHMENT",
+                        "state": "STAGING",
+                        "nextAction": "WAIT",
+                        "result": null
+                      }
+                    }
+                  },
+                  "resendSameFile": {
+                    "value": {
+                      "data": {
+                        "operationId": "6f79bc32-33b1-413d-9a6c-e92470995001",
+                        "kind": "UPLOAD_ATTACHMENT",
+                        "state": "STAGING",
+                        "nextAction": "RESEND_SAME_FILE",
+                        "result": null
+                      }
+                    }
+                  },
+                  "uploadCommitted": {
+                    "value": {
+                      "data": {
+                        "operationId": "6f79bc32-33b1-413d-9a6c-e92470995001",
+                        "kind": "UPLOAD_ATTACHMENT",
+                        "state": "COMMITTED",
+                        "nextAction": null,
+                        "result": {
+                          "resourceType": "ATTACHMENT",
+                          "resourceId": "att-a1",
+                          "path": "/api/v1/attachments/att-a1/content"
+                        }
+                      }
+                    }
+                  },
+                  "batchCommitted": {
+                    "value": {
+                      "data": {
+                        "operationId": "6f79bc32-33b1-413d-9a6c-e92470995003",
+                        "kind": "CREATE_INTAKE",
+                        "state": "COMMITTED",
+                        "nextAction": null,
+                        "result": {
+                          "resourceType": "INTAKE_JOB",
+                          "resourceId": "job-a1",
+                          "path": "/api/v1/intake-jobs/job-a1"
+                        }
+                      }
+                    }
+                  },
+                  "retryCommitted": {
+                    "value": {
+                      "data": {
+                        "operationId": "6f79bc32-33b1-413d-9a6c-e92470995004",
+                        "kind": "RETRY_INTAKE",
+                        "state": "COMMITTED",
+                        "nextAction": null,
+                        "result": {
+                          "resourceType": "INTAKE_JOB",
+                          "resourceId": "job-a2",
+                          "path": "/api/v1/intake-jobs/job-a2"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401_SESSION_INVALID"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429_RATE_LIMITED"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500_INTERNAL_ERROR"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503_SERVICE_UNAVAILABLE"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404_RESOURCE_NOT_FOUND"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "webCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "knowflow_v1_session"
+      },
+      "androidBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      }
+    },
+    "schemas": {
+      "ResourceId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
+      "OperationId": {
+        "type": "string",
+        "minLength": 36,
+        "maxLength": 36,
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "UtcTimestamp": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
+      },
+      "ResourcePath": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "pattern": "^/api/v1/"
+      },
+      "JobCursor": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "QUEUED",
+          "RUNNING",
+          "READY",
+          "FAILED",
+          "CANCELLED"
+        ]
+      },
+      "ExecutionMode": {
+        "type": "string",
+        "enum": [
+          "FILE_CHECK",
+          "FIXTURE"
+        ]
+      },
+      "ImageMediaType": {
+        "type": "string",
+        "enum": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
+      "StateVersion": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+      },
+      "InputVersion": {
+        "const": 1
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "SessionUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "SessionView": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          }
+        },
+        "required": [
+          "user",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "TokenSessionView": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "accessToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "tokenType": {
+            "const": "Bearer"
+          }
+        },
+        "required": [
+          "user",
+          "expiresAt",
+          "accessToken",
+          "tokenType"
+        ],
+        "additionalProperties": false
+      },
+      "AttachmentView": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "state": {
+            "const": "READY"
+          },
+          "mediaType": {
+            "$ref": "#/components/schemas/ImageMediaType"
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "contentPath": {
+            "$ref": "#/components/schemas/ResourcePath"
+          }
+        },
+        "required": [
+          "attachmentId",
+          "state",
+          "mediaType",
+          "byteSize",
+          "contentPath"
+        ],
+        "additionalProperties": false
+      },
+      "CreateIntakeRequest": {
+        "type": "object",
+        "properties": {
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "attachmentIds"
+        ],
+        "additionalProperties": false
+      },
+      "RetryIntakeRequest": {
+        "type": "object",
+        "properties": {
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "expectedStateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          }
+        },
+        "required": [
+          "inputVersion",
+          "expectedStateVersion"
+        ],
+        "additionalProperties": false
+      },
+      "ListIntakeJobsQuery": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "cursor": {
+            "$ref": "#/components/schemas/JobCursor"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "IntakeJobSummary": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcTimestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CreateIntakeView": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcTimestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds"
+        ],
+        "additionalProperties": false
+      },
+      "QueuedIntakeView": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "const": "QUEUED"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "type": "null"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds"
+        ],
+        "additionalProperties": false
+      },
+      "IntakeJobList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeJobSummary"
+            },
+            "minItems": 0,
+            "maxItems": 50
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobCursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "JobFailureCode": {
+        "type": "string",
+        "enum": [
+          "FILE_UNAVAILABLE",
+          "FILE_INTEGRITY_FAILED",
+          "WORKER_INTERRUPTED",
+          "CHECK_FAILED"
+        ]
+      },
+      "JobFailure": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/JobFailureCode"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "FileCheckResult": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "verifiedPages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "const": "FILE_CHECK"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "inputVersion",
+          "verifiedPages",
+          "byteSize",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "FixtureResult": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "verifiedPages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "const": "FIXTURE"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "inputVersion",
+          "verifiedPages",
+          "byteSize",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "ActiveIntakeJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING"
+            ]
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "type": "null"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "maxAttempts": {
+            "const": 3
+          },
+          "pollAfterMs": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 10000
+          },
+          "canRetry": {
+            "const": false
+          },
+          "result": {
+            "type": "null"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds",
+          "attempts",
+          "maxAttempts",
+          "pollAfterMs",
+          "canRetry",
+          "result",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "QueuedIntakeJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "const": "QUEUED"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "type": "null"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "attempts": {
+            "const": 0
+          },
+          "maxAttempts": {
+            "const": 3
+          },
+          "pollAfterMs": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 10000
+          },
+          "canRetry": {
+            "const": false
+          },
+          "result": {
+            "type": "null"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds",
+          "attempts",
+          "maxAttempts",
+          "pollAfterMs",
+          "canRetry",
+          "result",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ReadyFileCheckJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "const": "FILE_CHECK"
+          },
+          "status": {
+            "const": "READY"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "maxAttempts": {
+            "const": 3
+          },
+          "pollAfterMs": {
+            "type": "null"
+          },
+          "canRetry": {
+            "const": false
+          },
+          "result": {
+            "$ref": "#/components/schemas/FileCheckResult"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds",
+          "attempts",
+          "maxAttempts",
+          "pollAfterMs",
+          "canRetry",
+          "result",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ReadyFixtureJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "const": "FIXTURE"
+          },
+          "status": {
+            "const": "READY"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "maxAttempts": {
+            "const": 3
+          },
+          "pollAfterMs": {
+            "type": "null"
+          },
+          "canRetry": {
+            "const": false
+          },
+          "result": {
+            "$ref": "#/components/schemas/FixtureResult"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds",
+          "attempts",
+          "maxAttempts",
+          "pollAfterMs",
+          "canRetry",
+          "result",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "FailedIntakeJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "const": "FAILED"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "type": "null"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "maxAttempts": {
+            "const": 3
+          },
+          "pollAfterMs": {
+            "type": "null"
+          },
+          "canRetry": {
+            "type": "boolean"
+          },
+          "result": {
+            "type": "null"
+          },
+          "error": {
+            "$ref": "#/components/schemas/JobFailure"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds",
+          "attempts",
+          "maxAttempts",
+          "pollAfterMs",
+          "canRetry",
+          "result",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "CancelledIntakeJob": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "batchId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "status": {
+            "const": "CANCELLED"
+          },
+          "inputVersion": {
+            "$ref": "#/components/schemas/InputVersion"
+          },
+          "stateVersion": {
+            "$ref": "#/components/schemas/StateVersion"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UtcTimestamp"
+          },
+          "completedAt": {
+            "type": "null"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceId"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "maxAttempts": {
+            "const": 3
+          },
+          "pollAfterMs": {
+            "type": "null"
+          },
+          "canRetry": {
+            "const": false
+          },
+          "result": {
+            "type": "null"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "jobId",
+          "batchId",
+          "executionMode",
+          "status",
+          "inputVersion",
+          "stateVersion",
+          "createdAt",
+          "updatedAt",
+          "completedAt",
+          "attachmentIds",
+          "attempts",
+          "maxAttempts",
+          "pollAfterMs",
+          "canRetry",
+          "result",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "IntakeJobView": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ActiveIntakeJob"
+          },
+          {
+            "$ref": "#/components/schemas/ReadyFileCheckJob"
+          },
+          {
+            "$ref": "#/components/schemas/ReadyFixtureJob"
+          },
+          {
+            "$ref": "#/components/schemas/FailedIntakeJob"
+          },
+          {
+            "$ref": "#/components/schemas/CancelledIntakeJob"
+          }
+        ]
+      },
+      "OperationKind": {
+        "type": "string",
+        "enum": [
+          "UPLOAD_ATTACHMENT",
+          "CREATE_INTAKE",
+          "RETRY_INTAKE"
+        ]
+      },
+      "AttachmentOperationResult": {
+        "type": "object",
+        "properties": {
+          "resourceType": {
+            "const": "ATTACHMENT"
+          },
+          "resourceId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "path": {
+            "$ref": "#/components/schemas/ResourcePath"
+          }
+        },
+        "required": [
+          "resourceType",
+          "resourceId",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "IntakeOperationResult": {
+        "type": "object",
+        "properties": {
+          "resourceType": {
+            "const": "INTAKE_JOB"
+          },
+          "resourceId": {
+            "$ref": "#/components/schemas/ResourceId"
+          },
+          "path": {
+            "$ref": "#/components/schemas/ResourcePath"
+          }
+        },
+        "required": [
+          "resourceType",
+          "resourceId",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "OperationResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AttachmentOperationResult"
+          },
+          {
+            "$ref": "#/components/schemas/IntakeOperationResult"
+          }
+        ]
+      },
+      "StagingWaitOperation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/OperationId"
+          },
+          "kind": {
+            "const": "UPLOAD_ATTACHMENT"
+          },
+          "state": {
+            "const": "STAGING"
+          },
+          "nextAction": {
+            "const": "WAIT"
+          },
+          "result": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "operationId",
+          "kind",
+          "state",
+          "nextAction",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "StagingResendOperation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/OperationId"
+          },
+          "kind": {
+            "const": "UPLOAD_ATTACHMENT"
+          },
+          "state": {
+            "const": "STAGING"
+          },
+          "nextAction": {
+            "const": "RESEND_SAME_FILE"
+          },
+          "result": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "operationId",
+          "kind",
+          "state",
+          "nextAction",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "StagingOperation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StagingWaitOperation"
+          },
+          {
+            "$ref": "#/components/schemas/StagingResendOperation"
+          }
+        ]
+      },
+      "CommittedUploadOperation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/OperationId"
+          },
+          "kind": {
+            "const": "UPLOAD_ATTACHMENT"
+          },
+          "state": {
+            "const": "COMMITTED"
+          },
+          "nextAction": {
+            "type": "null"
+          },
+          "result": {
+            "$ref": "#/components/schemas/AttachmentOperationResult"
+          }
+        },
+        "required": [
+          "operationId",
+          "kind",
+          "state",
+          "nextAction",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "CommittedIntakeOperation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/OperationId"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CREATE_INTAKE",
+              "RETRY_INTAKE"
+            ]
+          },
+          "state": {
+            "const": "COMMITTED"
+          },
+          "nextAction": {
+            "type": "null"
+          },
+          "result": {
+            "$ref": "#/components/schemas/IntakeOperationResult"
+          }
+        },
+        "required": [
+          "operationId",
+          "kind",
+          "state",
+          "nextAction",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "CommittedOperation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CommittedUploadOperation"
+          },
+          {
+            "$ref": "#/components/schemas/CommittedIntakeOperation"
+          }
+        ]
+      },
+      "RemovedOperation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/OperationId"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OperationKind"
+          },
+          "state": {
+            "const": "REMOVED"
+          },
+          "nextAction": {
+            "type": "null"
+          },
+          "result": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "operationId",
+          "kind",
+          "state",
+          "nextAction",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "OperationView": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StagingOperation"
+          },
+          {
+            "$ref": "#/components/schemas/CommittedOperation"
+          },
+          {
+            "$ref": "#/components/schemas/RemovedOperation"
+          }
+        ]
+      },
+      "ApiErrorCode": {
+        "type": "string",
+        "enum": [
+          "INVALID_REQUEST",
+          "INVALID_IDEMPOTENCY_KEY",
+          "INVALID_CURSOR",
+          "INVALID_CREDENTIALS",
+          "SESSION_INVALID",
+          "ORIGIN_NOT_ALLOWED",
+          "RESOURCE_NOT_FOUND",
+          "BODY_READ_TIMEOUT",
+          "IDEMPOTENCY_CONFLICT",
+          "ATTACHMENT_NOT_READY",
+          "JOB_STATE_CHANGED",
+          "JOB_NOT_RETRYABLE",
+          "RESOURCE_REMOVED",
+          "REQUEST_TOO_LARGE",
+          "FILE_TOO_LARGE",
+          "BATCH_LIMIT_EXCEEDED",
+          "UNSUPPORTED_MEDIA_TYPE",
+          "INVALID_IMAGE",
+          "RATE_LIMITED",
+          "INTERNAL_ERROR",
+          "SERVICE_UNAVAILABLE",
+          "UPLOAD_CAPACITY_REACHED",
+          "ATTACHMENT_UNAVAILABLE"
+        ]
+      },
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/ApiErrorCode"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "StagingOperationResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StagingWaitOperation"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "OperationResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OperationView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "SessionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "TokenSessionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TokenSessionView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "AttachmentResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AttachmentView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "QueuedIntakeResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QueuedIntakeView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "CreateIntakeResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CreateIntakeView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "IntakeJobListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IntakeJobList"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "IntakeJobResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IntakeJobView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "QueuedIntakeJobResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QueuedIntakeJob"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "Error413_REQUEST_TOO_LARGE": {
+        "description": "REQUEST_TOO_LARGE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "REQUEST_TOO_LARGE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "REQUEST_TOO_LARGE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error415_UNSUPPORTED_MEDIA_TYPE": {
+        "description": "UNSUPPORTED_MEDIA_TYPE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "UNSUPPORTED_MEDIA_TYPE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "UNSUPPORTED_MEDIA_TYPE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error400_INVALID_REQUEST": {
+        "description": "INVALID_REQUEST",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_REQUEST",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error401_INVALID_CREDENTIALS": {
+        "description": "INVALID_CREDENTIALS",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          },
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_CREDENTIALS"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_CREDENTIALS",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error403_ORIGIN_NOT_ALLOWED": {
+        "description": "ORIGIN_NOT_ALLOWED",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ORIGIN_NOT_ALLOWED"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "ORIGIN_NOT_ALLOWED",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error408_BODY_READ_TIMEOUT": {
+        "description": "BODY_READ_TIMEOUT",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "BODY_READ_TIMEOUT"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "BODY_READ_TIMEOUT",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error429_RATE_LIMITED": {
+        "description": "RATE_LIMITED",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          },
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "RATE_LIMITED"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "RATE_LIMITED",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error500_INTERNAL_ERROR": {
+        "description": "INTERNAL_ERROR",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error503_SERVICE_UNAVAILABLE": {
+        "description": "SERVICE_UNAVAILABLE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          },
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "SERVICE_UNAVAILABLE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "SERVICE_UNAVAILABLE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error401_SESSION_INVALID": {
+        "description": "SESSION_INVALID",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          },
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": false
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "SESSION_INVALID"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "SESSION_INVALID",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error503_SERVICE_UNAVAILABLE_UPLOAD_CAPACITY_REACHED_ATTACHMENT_UNAVAILABLE": {
+        "description": "SERVICE_UNAVAILABLE / UPLOAD_CAPACITY_REACHED / ATTACHMENT_UNAVAILABLE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          },
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "SERVICE_UNAVAILABLE",
+                        "UPLOAD_CAPACITY_REACHED",
+                        "ATTACHMENT_UNAVAILABLE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "SERVICE_UNAVAILABLE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error400_INVALID_REQUEST_INVALID_IDEMPOTENCY_KEY": {
+        "description": "INVALID_REQUEST / INVALID_IDEMPOTENCY_KEY",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "INVALID_IDEMPOTENCY_KEY"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_REQUEST",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error409_IDEMPOTENCY_CONFLICT": {
+        "description": "IDEMPOTENCY_CONFLICT",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "IDEMPOTENCY_CONFLICT"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "IDEMPOTENCY_CONFLICT",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error410_RESOURCE_REMOVED": {
+        "description": "RESOURCE_REMOVED",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "RESOURCE_REMOVED"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "RESOURCE_REMOVED",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error413_REQUEST_TOO_LARGE_FILE_TOO_LARGE": {
+        "description": "REQUEST_TOO_LARGE / FILE_TOO_LARGE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "REQUEST_TOO_LARGE",
+                        "FILE_TOO_LARGE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "REQUEST_TOO_LARGE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error422_INVALID_IMAGE": {
+        "description": "INVALID_IMAGE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_IMAGE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_IMAGE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error503_SERVICE_UNAVAILABLE_ATTACHMENT_UNAVAILABLE": {
+        "description": "SERVICE_UNAVAILABLE / ATTACHMENT_UNAVAILABLE",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          },
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "SERVICE_UNAVAILABLE",
+                        "ATTACHMENT_UNAVAILABLE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "SERVICE_UNAVAILABLE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error404_RESOURCE_NOT_FOUND": {
+        "description": "RESOURCE_NOT_FOUND",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "RESOURCE_NOT_FOUND"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "RESOURCE_NOT_FOUND",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error413_REQUEST_TOO_LARGE_BATCH_LIMIT_EXCEEDED": {
+        "description": "REQUEST_TOO_LARGE / BATCH_LIMIT_EXCEEDED",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "REQUEST_TOO_LARGE",
+                        "BATCH_LIMIT_EXCEEDED"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "REQUEST_TOO_LARGE",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error409_IDEMPOTENCY_CONFLICT_ATTACHMENT_NOT_READY": {
+        "description": "IDEMPOTENCY_CONFLICT / ATTACHMENT_NOT_READY",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "IDEMPOTENCY_CONFLICT",
+                        "ATTACHMENT_NOT_READY"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "IDEMPOTENCY_CONFLICT",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error400_INVALID_REQUEST_INVALID_CURSOR": {
+        "description": "INVALID_REQUEST / INVALID_CURSOR",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "INVALID_CURSOR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_REQUEST",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      },
+      "Error409_IDEMPOTENCY_CONFLICT_JOB_STATE_CHANGED_JOB_NOT_RETRYABLE_ATTACHMENT_NOT_READY": {
+        "description": "IDEMPOTENCY_CONFLICT / JOB_STATE_CHANGED / JOB_NOT_RETRYABLE / ATTACHMENT_NOT_READY",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "const": "private, no-store"
+            },
+            "required": true
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "IDEMPOTENCY_CONFLICT",
+                        "JOB_STATE_CHANGED",
+                        "JOB_NOT_RETRYABLE",
+                        "ATTACHMENT_NOT_READY"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            "example": {
+              "error": {
+                "code": "IDEMPOTENCY_CONFLICT",
+                "message": "请求未完成，请按错误码处理。",
+                "requestId": "req-example"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

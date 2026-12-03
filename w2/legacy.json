@@ -1,0 +1,115 @@
+{
+  "/api/ai/advice": [
+    "GET"
+  ],
+  "/api/ai/analyze-mistake": [
+    "POST"
+  ],
+  "/api/ai/categorize": [
+    "POST"
+  ],
+  "/api/ai/extract-knowledge": [
+    "POST"
+  ],
+  "/api/ai/knowledge-advice": [
+    "POST"
+  ],
+  "/api/auth/login": [
+    "POST"
+  ],
+  "/api/auth/logout": [
+    "POST"
+  ],
+  "/api/backup": [
+    "GET",
+    "POST"
+  ],
+  "/api/daily-review": [
+    "POST"
+  ],
+  "/api/health/live": [
+    "GET"
+  ],
+  "/api/health/ready": [
+    "GET"
+  ],
+  "/api/knowledge/[id]": [
+    "DELETE",
+    "PATCH",
+    "POST"
+  ],
+  "/api/knowledge/create": [
+    "POST"
+  ],
+  "/api/knowledge/relations": [
+    "DELETE",
+    "POST"
+  ],
+  "/api/knowledge/review": [
+    "GET",
+    "POST"
+  ],
+  "/api/knowledge": [
+    "GET"
+  ],
+  "/api/mistakes/[id]/processing": [
+    "GET",
+    "POST"
+  ],
+  "/api/mistakes/[id]": [
+    "DELETE",
+    "GET",
+    "PATCH"
+  ],
+  "/api/mistakes/[id]/skill": [
+    "POST"
+  ],
+  "/api/mistakes/[id]/skill/word": [
+    "GET"
+  ],
+  "/api/mistakes": [
+    "GET",
+    "POST"
+  ],
+  "/api/notes/[id]": [
+    "DELETE",
+    "PATCH"
+  ],
+  "/api/notes": [
+    "GET",
+    "POST"
+  ],
+  "/api/recent-intakes": [
+    "GET"
+  ],
+  "/api/study-sessions": [
+    "GET",
+    "POST"
+  ],
+  "/api/subjects/[id]/catalog": [
+    "DELETE",
+    "GET",
+    "POST",
+    "PUT"
+  ],
+  "/api/subjects/[id]": [
+    "PATCH"
+  ],
+  "/api/tasks/[id]": [
+    "DELETE",
+    "PATCH"
+  ],
+  "/api/tasks": [
+    "POST"
+  ],
+  "/api/upload": [
+    "POST"
+  ],
+  "/api/user": [
+    "GET",
+    "PATCH"
+  ],
+  "/uploads/[filename]": [
+    "GET"
+  ]
+}
