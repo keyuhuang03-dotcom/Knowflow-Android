@@ -41,3 +41,10 @@ Mock 绑定 IPv4 回环地址，数据库状态只在进程内，每次启动新
 真实后端的只读权限测试命令为 `python3 w2/test_backend.py`。默认跳过；仅在隔离实例启动后设置 W2_BACKEND_TEST_PORT，A15 另需有效的合成账号令牌 W2_SYNTHETIC_A_TOKEN。请将端口指向独立真实后端。脚本不读取项目 .env。
 
 启动时指定 `--outcome READY` 可获得可核对页数和总字节的 FIXTURE 结果，适合同账号 Web/Android 查询演练。数据库 V1.1 的 IntakeJob 草案缺少 API 候选 stateVersion 对应列。静态检查会报告该待签核差异；数据库变更由双方决定。
+
+### B04 双端联调
+
+1. 从仓库根目录运行 `w2/start.sh --outcome READY`。在第二个终端运行 `python3 w2/android_example.py`。示例以 Android 的 Bearer 方式登录、按顺序上传两张 PNG、建批并撤销当前会话，输出一个 jobId。它只接受本机 FIXTURE 健康响应。
+2. 在本机浏览器打开 [Web 验证入口](http://127.0.0.1:18765/w2-check)，用 `user-a` 和 `fixture-only` 登录，打开上一步的 jobId，核对页序、2 页、1620 字节及 FIXTURE 标记。再次运行示例后点击「刷新任务列表」可看到新任务。退出后用 `user-b` 核对账号隔离。该页面以同源 Cookie 工作，独立后端联调时可将 `web-check.html` 作为隔离服务同源测试静态资源挂载。
+3. 用 `python3 w2/run_acceptance.py` 重跑现有静态和 Mock 测试并打印 A01—A18 的子断言状态。真实隔离后端就绪后执行 `W2_BACKEND_TEST_PORT=<端口> python3 w2/run_acceptance.py --with-backend`，加入现有三个只读探针。A15 读取环境变量 W2_SYNTHETIC_A_TOKEN。逐项完整条件见[验收矩阵](acceptance.md)。
+4. Android 调试构建通过本地配置传入服务基址，形如 `https://<隔离测试域名>/api/v1`。域名、证书和预置测试凭证由隔离服务提供，登录返回的 user.id 用于 X-Expected-User-Id，令牌仅存于原生安全存储。设备上的 127.0.0.1 指向设备本身。需通过 USB 接入电脑的本地服务时，可用 `adb reverse tcp:18765 tcp:18765`，调试结束用 `adb reverse --remove tcp:18765`。上述 HTTP Mock 仅用于受控本机模拟；真机 HTTPS 需使用受信任的测试证书和匹配的域名。调试基址及凭证由 Android 负责人注入对应构建，本次未更改 APK 配置。

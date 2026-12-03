@@ -221,6 +221,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self):
         path = urlsplit(self.path).path
+        if self.command == 'GET' and path == '/w2-check':
+            page = (ROOT / 'web-check.html').read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Cache-Control', 'private, no-store')
+            self.send_header('Content-Length', str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+            return
         if self.command == 'GET' and path == '/healthz':
             return self.reply(200,dict(mode='FIXTURE',database='memory',worker=False))
         try:
