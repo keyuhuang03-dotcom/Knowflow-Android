@@ -8,7 +8,7 @@
 
 参赛仓库 `keyuhuang03-dotcom/knowflow` 的 `develop/competition` 仍为 `fab68a16941e12c307b1e7a7bfdd71d5588e6111`。依据根 AGENTS.md、CONTRIBUTING.md、V1.1 §6.4–6.5、§8.1、§9、§11.1 及前置审计。旧 `app/src/lib/auth.ts` 使用单账号签名 Cookie，`app/src/app/api/upload/route.ts` 的捕获分支创建错题与旧任务，`app/src/lib/mistake-queue.ts` 已使用租约。W2 复用散列校验、文件验证及租约思路，按账号对应的新表读取并授权。
 
-[参赛固定提交](https://github.com/keyuhuang03-dotcom/knowflow/tree/fab68a16941e12c307b1e7a7bfdd71d5588e6111) · [API 契约 V1.0 历史版](README.md#参赛资料) · [V1.1 数据库设计](<知序 KnowFlow 三层知识模型与数据库设计 V1.1.md>) · [W2 前置设计](README.md#参赛资料) · [正式 PRD V2.0](README.md#参赛资料) · [参赛协作方案](README.md#参赛资料)
+[参赛固定提交](https://github.com/keyuhuang03-dotcom/knowflow/tree/fab68a16941e12c307b1e7a7bfdd71d5588e6111) · [API 契约 V1.0 历史版（本地参考，未上传） · [V1.1 数据库设计](%E7%9F%A5%E5%BA%8F%20KnowFlow%20%E4%B8%89%E5%B1%82%E7%9F%A5%E8%AF%86%E6%A8%A1%E5%9E%8B%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93%E8%AE%BE%E8%AE%A1%20V1.1.md) · [W2 前置设计（本地参考，未上传） · [正式 PRD V2.0](../product/%E7%9F%A5%E5%BA%8FKnowFlow-PRD-V2.0-%E6%AD%A3%E5%BC%8F%E7%89%88.md) · [参赛协作方案（本地参考，未上传）
 
 | 决策 | 确认方案 |
 | --- | --- |
