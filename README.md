@@ -10,7 +10,7 @@
 | --- | --- |
 | Android 客户端 | 已有 W1 登录与会话恢复、拍照/相册、本地图片保存、上传、处理状态、详情及公式渲染基础代码；历史验证见 [W1 报告](docs/W1-验收报告.md)，不代表当前环境已复测通过 |
 | W2 工程准备 | 已有候选契约、合成样例、静态检查与本地 Mock；真实共享服务、真机 HTTPS、恢复及权限需要按用例分别验收 |
-| 正式开发计划 | 项目计划书 V1.3 已冻结，三份执行文档采用同一排期；文档冻结不等于功能已实现 |
+| 正式开发计划 | 项目计划书 V1.3 保持冻结；双人任务以 V1.4.1 执行手册为主，具体工时与缺口按新版记录；文档发布不等于功能已实现 |
 | API 与数据库设计 | V1.1 仍为联合签核候选，不因入库或文档合并自动生效 |
 | Figma 原型 | 保存最新本地 R1 检查点；最终 frame、云端同步与封板仍待确认 |
 
@@ -23,6 +23,7 @@
 - [全部当前文档](docs/README.md)
 - [冻结计划书 Word](docs/plan/知序KnowFlow-项目计划书-v1.3.docx) · [对应 PDF](docs/plan/知序KnowFlow-项目计划书-v1.3.pdf)
 - [团队协作方案 V1.3](docs/execution/知序KnowFlow-参赛开发流程与团队协作方案-v1.3.md)
+- [V1.4.1 任务手册 Word](docs/execution/知序KnowFlow-W1-W7双人任务与交付物总表-V1.4.1-word.docx) · [PDF打印版](docs/execution/知序KnowFlow-W1-W7双人任务与交付物总表-V1.4.1（打印版）.pdf) · [勘误记录](docs/execution/知序KnowFlow-W1-W7执行手册-V1.4.1-勘误记录.md)
 - [W1–W7 任务与交付物](docs/execution/知序KnowFlow-W1-W7双人任务与交付物总表.md) · [联合验收清单](docs/execution/知序KnowFlow-W1-W7联合验收检查清单.md)
 - [Figma—PRD—任务映射](docs/execution/KnowFlow-Figma-PRD-开发任务映射表.md) · [修改摘要与待确认事项](docs/execution/修改摘要与剩余风险.md)
 - [工程接入指南](docs/execution/知序KnowFlow-双人协作接入指南.md) · [W2 模型与 API 候选](docs/w2-design/README.md)
