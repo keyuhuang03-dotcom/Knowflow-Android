@@ -12,7 +12,7 @@
 | 产品及架构 | 以 V2.0 正式版修订 18、参赛协作 V1.0 和 C 方案为约束。双人接入指南确认 React + Vite + Capacitor，服务端以 2 核 2 GB 单机为规划边界 |
 | 历史与实验 | 一期线上发布记录依据 `f8f761e`，线上实例未访问。本地旧仓库 `codex/md-limit-graph-pilot@233c3f1` 的 Markdown、资料处理及作答试验不计入参赛实现 |
 
-[参赛固定提交](https://github.com/keyuhuang03-dotcom/knowflow/tree/fab68a16941e12c307b1e7a7bfdd71d5588e6111) · [V1.0 历史版](README.md#参赛资料) · [前置审计](README.md#参赛资料) · [正式 PRD](README.md#参赛资料) · [需求验收追溯](README.md#参赛资料) · [参赛协作方案](README.md#参赛资料) · [双人接入指南](README.md#参赛资料) · [C 方案技术架构](README.md#参赛资料)
+[参赛固定提交](https://github.com/keyuhuang03-dotcom/knowflow/tree/fab68a16941e12c307b1e7a7bfdd71d5588e6111) · [V1.0 历史版（本地参考，未上传） · [前置审计（本地参考，未上传） · [正式 PRD](../product/%E7%9F%A5%E5%BA%8FKnowFlow-PRD-V2.0-%E6%AD%A3%E5%BC%8F%E7%89%88.md) · [需求验收追溯](../product/%E9%9C%80%E6%B1%82%E4%B8%8E%E9%AA%8C%E6%94%B6%E8%BF%BD%E6%BA%AF%E6%8A%A5%E5%91%8A.md) · [参赛协作方案（本地参考，未上传） · [双人接入指南](../execution/%E7%9F%A5%E5%BA%8FKnowFlow-%E5%8F%8C%E4%BA%BA%E5%8D%8F%E4%BD%9C%E6%8E%A5%E5%85%A5%E6%8C%87%E5%8D%97.md) · [C 方案技术架构（本地参考，未上传）
 
 文档内 Schema、字段名、状态码、索引和事务规则供工程评审。客户端请求及响应名称、认证传输方式和兼容窗口在后续契约评审确认。
 

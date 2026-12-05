@@ -1,3 +1,11 @@
+# KnowFlow Android
+
+Android优先的KnowFlow客户端开发仓库。
+
+[当前开发文档与冻结计划书](docs/README.md) · [W2联调工具](w2/README.md)
+
+以下保留原工程模板说明。
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
